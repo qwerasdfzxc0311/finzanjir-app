@@ -126,3 +126,56 @@ Asl ZIP-1 va ZIP-2 qayta mavjud bo‘lgach, V14 va tegishli hujjatlardagi mualli
 Shundan keyin, to‘liq crosswalk, ziddiyat/dublikat reyestri va mazmunni saqlash ledgeri tayyor bo‘lgach, foydalanuvchiga alohida integratsiya rejasi hamda xavflar ko‘rsatiladi. Kodga o‘tish uchun foydalanuvchining aniq tasdig‘i talab qilinadi.
 
 **Yakuniy xulosa:** joriy Android manifesti va Kotlin qidiruvi bo‘yicha muallifga oid ma’lumotlarni umumiy qidiruvdan ajratadigan majburiy privacy/access nazorati tasdiqlanmadi. Bu hal qilinishi kerak bo‘lgan audit topilmasi; hozircha hech qanday kod yoki bilim o‘zgartirilmadi.
+
+
+## 7. 2026-11-22 — import-status hujjati bilan privacy scope qayta solishtiruvi
+
+### 7.1. Bugun qayta o‘qilgan aniq Git obyektlari
+
+Android asos branchidagi quyidagi obyektlar qayta olindi:
+
+| Fayl | Blob SHA | Bugungi natija |
+|---|---|---|
+| `app/src/main/assets/knowledge_manifest.json` | `a946e6292d4b1bd65b570b414a70694107f5e2c1` | To‘liq manifest o‘qildi |
+| `app/src/main/assets/IMPORT_STATUS_UZ.md` | `44097524d7fb38d1e505d310900ed42c480f7ef9` | To‘liq import holati o‘qildi |
+| `app/src/main/java/uz/finzanjir/mobile/FinzanjirKnowledgeBase.kt` | `1f49c0752412afdd9a075001c336dd214c0af7b0` | To‘liq statik kod ko‘rigi qayta bajarildi |
+| `app/src/main/assets/finzanjir_knowledge.json` | `fc57872f98b33ecec0d182e58354f63ee9d4b7c1` | Blob identifikatori olindi, lekin connector ushbu katta fayl uchun bo‘sh content qaytardi; bugun JSON qayta parse qilinmadi |
+
+Bu qayta tekshiruv 1,121 JSON yozuvining bugungi qayta sanog‘i emas. 1,121 soni manifestda bor; record-level sonlar va matn bo‘yicha oldingi 2026-11-19 audit dalili alohida tarixiy tekshiruv bo‘lib qoladi.
+
+### 7.2. Import-status hujjati manifestdagi public scope’ni bevosita tasdiqlaydi
+
+`IMPORT_STATUS_UZ.md` “Ochiq prototip ko‘rinishi” bo‘limida:
+- alohida faqat muallifga ko‘rinadigan panel yo‘qligini;
+- barcha bo‘limlar va bilim qidiruvi prototipga kirgan mutaxassislar/ziyirchilar uchun bir xil ko‘rinishini;
+- V14dagi muallif va loyiha tarixi sahifalari alohida muallif paneliga ajratilmaganini;
+- bu sahifalar manbasi bilan bilim korpusida qidirilishini
+
+aniq qayd etadi.
+
+`knowledge_manifest.json` dagi `privacy_scope.public_kb` tavsifi ham 164 ta V14 sahifasidan olingan loyiha tarixi va muallif/loyiha tarixi parchalarini public KB tarkibida ko‘rsatadi. Bu deklaratsiya har bir parchani avtomatik ravishda maxfiy yoki sezgir deb isbotlamaydi. Biroq muallif-only/private materialni umumiy qidiruvdan ajratish talabi hozirgi import siyosatida bajarilmaganini ko‘rsatadi.
+
+### 7.3. Qidiruv yo‘li bo‘yicha qayta tasdiq
+
+Kotlin `Record` modeli faqat `id`, `text`, `approval`, `source_id`, `source_version`, `source_section`, `source_path` va `record_type` maydonlarini oladi. `privacy_scope`, `access_scope`, `domain`, `author_attestation` va `independent_review` modelga kiritilmagan.
+
+`load()` JSONdagi yaroqli yozuvlarni umumiy ro‘yxatga yuklaydi; odatiy `search()` shu ro‘yxat bo‘yicha ballashni bajaradi. Privacy/access scope bo‘yicha oldindan chiqarib tashlash sharti ko‘rinmadi. Demak, muallif-only ajratish faqat UI yorlig‘i bilan emas, yozuv darajasidagi access policy va retrieval filtri bilan bajarilishi kerak — lekin bunday kod bu auditda qo‘shilmadi.
+
+### 7.4. Manifest branch metama’lumoti
+
+Manifestning `branch` maydoni `finzanjir-v4-unified-workflow-uz` qiymatini ko‘rsatadi; tekshirilayotgan Android asos branchi esa `finzanjir-android-v1`. Bu manifest snapshot metama’lumoti nomuvofiqligi. Audit davomida manifest o‘zgartirilmadi.
+
+### 7.5. ZIP manbalari va branch chegarasi
+
+2026-11-22 kuni Library ro‘yxatining barcha 3 sahifasi (jami 276 element) qayta ko‘rib chiqildi. Aniq ZIP-1, ZIP-2, original V14 PDF, original 25 bobli PDF va 2026-11-09 audit hosila ZIP nomlari topilmadi. Boshqa nomdagi FINZANJIR arxivlari ularning o‘rniga qabul qilinmadi.
+
+Yozuvdan oldingi GitHub compare: audit branch Android asos branchidan **37 commit oldinda / 0 commit ortda**; farqdagi **16 faylning barchasi `docs/knowledge_audit/` ichida**. Bu faqat yozuvdan oldingi snapshot.
+
+### 7.6. Qaror
+
+- Author-only/private material umumiy prototip qidiruvidan ajratilgan deb aytish mumkin emas.
+- Bu audit aniq maxfiylik buzilishi yoki muayyan shaxsiy ma’lumot oshkor bo‘lganini isbotlamaydi; u amaldagi public scope va retrieval nazoratidagi dizayn nomuvofiqligini ko‘rsatadi.
+- Asl ZIP-1/ZIP-2 va tegishli PDFlar topilmagani uchun V14 hamda boshqa manbalardagi muallifga oid bo‘laklarni to‘liq item-by-item tasniflash bloklangan.
+- Android manifest, JSON asset, Kotlin kodi, APK, V3, V4 va `main` o‘zgartirilmadi. Hech qanday yozuv o‘chirilmadi, ko‘chirilmadi yoki birlashtirilmadi. Build/runtime test bajarilmadi.
+
+**Yakuniy holat:** privacy/access scope bo‘shlig‘i yuqori ustuvor ochiq audit topilmasi bo‘lib qoladi. To‘liq crosswalk, dublikat/ziddiyat ko‘rigi va merge ledger tugamaguncha integratsiya bloklangan; keyingi kod o‘zgarishi uchun alohida reja va foydalanuvchi tasdig‘i talab qilinadi.
