@@ -171,3 +171,63 @@ Bu snapshot ushbu bo‘lim qo‘shilishidan oldingi holatdir. Keyingi audit comm
 26 qatorli inventarning ichki soni va ID noyobligi tasdiqlandi, lekin bu manba matni bilan semantik tekshiruv o‘rnini bosmaydi. Asl ZIP-1/ZIP-2 va ikkita original PDF mavjud bo‘lmagani sababli 26 yozuvning to‘liq matni, oldingi-keyingi paragraf, sahifa tasviri va source checksum bo‘yicha ko‘rik bloklangan. Scope tavsiyasi hali tavsiya bo‘lib qoladi; hech qanday yozuv o‘chirilmaydi, birlashtirilmaydi yoki faol qidiruvdan kod orqali chiqarilmaydi.
 
 **Integratsiya sharti bajarilmagan.** Merge ledger tayyor emas; Android bilimlari va ishlaydigan kodga tegilmaydi.
+
+
+## 10. 2026-11-29 — Kotlin qidiruv scope filtri va privacy chegarasini qayta tekshirish
+
+**Tekshiruv turi:** Android asos branchidagi Kotlin manbasi, manifest va import holati bo‘yicha statik qayta ko‘rik. Runtime/build sinovi emas.
+
+### 10.1. Branch va fayl dalillari
+
+- Android baseline branch: `finzanjir-android-v1`.
+- Android baseline commit: `f38e0b7253c915e50f84ffe1053a9e40aec12733`.
+- Ushbu qo‘shimchadan oldingi audit branch HEAD: `f9eea822f6c475f35bf899c77d548e2027f35871`.
+- Yozuvdan oldingi compare: audit branch Android baseline’dan 44 commit ortda, Androiddan 0 commit oldinda.
+- Kotlin fayli: `app/src/main/java/uz/finzanjir/mobile/FinzanjirKnowledgeBase.kt`.
+- Kotlin Git blob SHA: `1f49c0752412afdd9a075001c336dd214c0af7b0`; to‘liq fayl matni GitHub’dan olindi (7,865 belgi).
+- Manifest: `app/src/main/assets/knowledge_manifest.json`; Git blob SHA: `a946e6292d4b1bd65b570b414a70694107f5e2c1`.
+- Import holati: `app/src/main/assets/IMPORT_STATUS_UZ.md`; Git blob SHA: `44097524d7fb38d1e505d310900ed42c480f7ef9`.
+- Android JSON asset: `app/src/main/assets/finzanjir_knowledge.json`; Git blob SHA: `fc57872f98b33ecec0d182e58354f63ee9d4b7c1`. GitHub file-fetch bu katta fayl uchun UTF-8 va base64 rejimlarida ham bo‘sh content qaytardi; shu sababli bu seansda assetni qayta parse qilish yoki 26 yozuvni xom matndan qayta sanash mumkin bo‘lmadi.
+
+### 10.2. Kotlin kodidan qayta tasdiqlangan xulq
+
+To‘liq o‘qilgan Kotlin manbasida:
+
+1. `Record` modeli `id`, `text`, `approval`, `sourceId`, `sourceVersion`, `sourceSection`, `sourcePath`, `recordType` maydonlarini oladi. `domain`, `privacy_scope`, `access_scope` va `author_attestation` modeli yo‘q.
+2. `load()` JSON massivining barcha yaroqli `id` va `text` yozuvlarini `rows` ro‘yxatiga yuklaydi. Yuklashdan oldin domain, privacy yoki access bo‘yicha scope filtri yo‘q.
+3. Oddiy qidiruv `records.mapNotNull { record -> ... }` orqali yuklangan barcha yozuvlarni ballaydi. Maxsus qatlam qidiruvi `recordType == "layer_catalog_candidate"` bilan cheklanadi, lekin bu SINBAD/ATMOS yoki private/archive scope filtri emas.
+4. Demak, Kotlin source darajasida SINBAD/ATMOS yozuvlarini faol FINZANJIR qidiruvidan chiqaradigan mexanizm ko‘rinmadi.
+
+Bu xulosa statik manba-kod ko‘rigiga tegishli. Android qurilma runtime sinovi bajarilmadi.
+
+### 10.3. Manifest va ko‘rinish chegarasi
+
+- Manifest `record_count=1121` deb qayd etadi.
+- Record turlari: 820 `book_page_candidate`, 164 `v14_page_candidate`, 42 `ai_architecture_candidate`, 33 `legacy_candidate`, 24 `book_chapter_summary_candidate`, 22 `project_concept_candidate`, 16 `layer_catalog_candidate`.
+- Barcha yozuvlar `candidate_not_authoritative` siyosatida.
+- `IMPORT_STATUS_UZ.md` barcha bo‘limlar va bilim qidiruvi prototipga kirgan mutaxassislar/ziyirchilar uchun bir xil ko‘rinishini, alohida muallif-only panel mavjud emasligini qayd etadi.
+- Manifestning `privacy_scope.public_kb` tavsifida loyiha tarixi va muallifga oid sahifalar ham ommaviy KB doirasida ekanligi yozilgan.
+
+Shu sababli scope muammosi faqat 26 ta SINBAD/ATMOS atamali yozuv bilan cheklanmaydi: private/author-only va public ko‘rinish o‘rtasidagi farq ham hozirgi Android importida yozuv darajasida ifodalanmagan. Bu muallif ma’lumotlarini oshkor qilishga ruxsat bor degani emas; aksincha, ruxsat doirasi strukturali belgilanmagani sababli ehtiyot chorasi talab etiladi.
+
+### 10.4. 26 yozuv bo‘yicha dalil chegarasi
+
+Oldingi 2026-11-19 record-level audit va ushbu hujjatning 2026-11-20 inventari 26 ta IDni (17 ta `BOOK25-`, 9 ta `V14-P`) qayd etgan. Ushbu seansda:
+- 26 qatorli oldingi inventar saqlanib qoldi;
+- Kotlin source va manifest qayta o‘qildi;
+- Android JSONning to‘liq matni qayta olinmagani sababli 26 ta matn, atrofidagi paragraf va individual metadata qayta tekshirilmadi;
+- oldingi statik simulyatsiya natijasi yangi runtime natija sifatida takrorlanmadi.
+
+Shuning uchun 26 soni va IDlar avvalgi audit dalili sifatida qoladi; 2026-11-29 kuni mustaqil raw-asset recount qilingan deb talqin qilinmasin.
+
+### 10.5. Qaror va integratsiya darvozasi
+
+**Holat: faol qidiruv scope bo‘yicha nomuvofiqlik mavjud; integratsiya va namoyish da’vosi uchun bloklovchi nuqson.**
+
+- Hozirgi Android prototipida “SINBAD/ATMOS faol FINZANJIR KBdan chiqarilgan” deb aytish mumkin emas.
+- “Muallif-only/private materiallar alohida yopiq qatlamda” deb ham aytish mumkin emas; import statusi alohida muallif paneli yo‘qligini bildiradi.
+- 26 yozuv o‘chirilmaydi, qisqartirilmaydi yoki birlashtirilmaydi. Original ID va provenance saqlangan holda ularni archive-only / excluded-from-active-retrieval scope’iga ajratish faqat to‘liq matn, original PDF konteksti va inson ko‘rigidan keyingi alohida tasdiq bilan ko‘rib chiqiladi.
+- Hozirgi audit cheklovlari sababli kod, JSON asset, manifest va APK o‘zgartirilmadi; build yoki qurilma testi bajarilmadi.
+- BM25/Qwen/tashqi katta model qo‘shilmadi; bank kartasi yoki tranzaksiyasini avtomatik bloklash kiritilmadi.
+
+**Keyingi dalil talabi:** Android JSON assetining o‘qiladigan to‘liq nusxasi, original 25 bobli kitob PDFsi va V14 PDFsi. Shular bilan 26 yozuvning to‘liq matni, paragraph/page konteksti, original checksum va privacy/scope tavsiyasi item-by-item tekshirilishi kerak. Shu paytgacha merge ledger va integratsiya ruxsati tayyor emas.
