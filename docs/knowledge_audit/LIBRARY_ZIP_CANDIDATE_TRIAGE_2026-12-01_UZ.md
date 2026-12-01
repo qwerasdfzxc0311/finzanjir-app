@@ -11,7 +11,7 @@ Tekshiruvdan oldin:
 - Repository: `qwerasdfzxc0311/finzanjir-app`.
 - Audit branch: `finzanjir-knowledge-audit-2026-11`.
 - Android asos branch: `finzanjir-android-v1`.
-- Oldingi audit HEAD `12ec0023e64ca9257126a696fd9853dee59f98e1) bilan audit branch compare natijasi: **identical**; demak, yangi yozuvdan oldingi branch HEAD aynan shu commit edi.
+- Oldingi audit HEAD `12ec0023e64ca9257126a696fd9853dee59f98e1` bilan audit branch compare natijasi: **identical**; demak, yangi yozuvdan oldingi branch HEAD aynan shu commit edi.
 - Android asos SHA: `f38e0b7253c915e50f84ffe1053a9e40aec12733`.
 - Android bilan compare: audit branch **46 commit ahead / 0 behind**.
 - Compare'dagi 22 ta faylning barchasi `docs/knowledge_audit/` ichida; `app/` yoki Android asset o‘zgarishi yo‘q.
