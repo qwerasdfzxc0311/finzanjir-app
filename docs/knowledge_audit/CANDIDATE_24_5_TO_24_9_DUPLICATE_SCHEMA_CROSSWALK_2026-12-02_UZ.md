@@ -288,3 +288,23 @@ Keyingi majburiy vazifalar:
 6. Mazmun/provenance yo‘qolmaganini isbotlaydigan merge ledger tayyorlash.
 
 **Yakuniy qaror:** bu audit candidate datasetlaridagi package-level exact-copy aloqalarini, 883 unique IDni, 24.8 parent mapping anomaliyasini va test/schema bo‘shliqlarini aniqladi. Bu ZIP-1/ZIP-2 to‘liq audit qilinganini yoki integratsiyaga ruxsat berilganini anglatmaydi. Integratsiya va ishlaydigan kodga o‘tish taqiqlangan holatda qoladi.
+
+
+## 11. 24.8 validation va shard-index hujjatlari bilan qo‘shimcha tekshiruv
+
+24.8 ZIP ichidagi uchta qo‘shimcha artefakt qayta o‘qildi:
+
+- `validation/VALIDATION_24_8_DEEPENING.json`
+- `knowledge/real_source_registry_24_8.json`
+- `knowledge/shard_index_architecture_24_8.json`
+
+Natijalar:
+
+1. 24.8 validation fayli 10/10 tekshiruv `pass=true` deb qayd etadi. Unda `new_id_unique`, `no_collision_with_635`, `all_have_sources`, `all_have_tree`, `8_domains_present` va boshqa tekshiruvlar bor, ammo alohida `parent_integrity` tekshiruvi yo‘q.
+2. 24.8 shard index 65 IDni sakkizta tegishli domain shardiga to‘g‘ri ajratadi: chemistry 9, qolgan yetti domain 8 tadan. Bu domain tasnifini qo‘llab-quvvatlaydi, lekin recordlardagi umumiy parent IDni izohlamaydi.
+3. 24.8 source registry ham sakkiz domain uchun alohida source URL ro‘yxatlarini beradi. Shunga qaramay, record-level parent IDlar 65/65 holatda physics/motion yozuviga qaytadi.
+4. 24.9 validation faylida esa `parent_integrity=true` deb ko‘rsatilgan. Mustaqil qayta hisobda 14 root va 98 child relation 98/98 holatda to‘g‘ri shu-domain rootga bog‘langan.
+
+Shu sababli 24.8 parent anomaly faqat tashqi ko‘rinishdagi taxmin emas: candidate package ichidagi shard/source registries domain mappingni ko‘rsatsa-da, record-level parent pointer u bilan mos kelmaydi va validation checklist bu aloqani alohida tekshirmagan. Bu hali ham **human-review required** holati; parent IDlarni avtomatik almashtirish mumkin emas.
+
+Validation JSON fayllaridagi pass natijalari package muallifi tomonidan qayd etilgan natijalar sifatida qabul qilindi. Ushbu auditda 24.8 yoki 24.9 regression/benchmark testlari qayta ishga tushirilmadi.
