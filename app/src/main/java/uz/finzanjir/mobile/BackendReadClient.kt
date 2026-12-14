@@ -90,8 +90,6 @@ object BackendReadClient {
         connection.useCaches = false
         connection.setRequestProperty("Accept", "application/json")
         connection.setRequestProperty("Cache-Control", "no-store")
-        /*
-        */
         try {
             val code = connection.responseCode
             if (code !in 200..299) {
