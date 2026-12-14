@@ -65,3 +65,14 @@ gradle --no-daemon assembleDebug -PFINZANJIR_API_BASE_URL=https://your-approved-
 - Endpoint mavjud bo‘lmasa yoki server xato qaytarsa, ilova ishlashda davom etadi; lokal katalog va health holati saqlanadi.
 - Bu so‘rov ham faqat HTTPS GET; hech qanday shaxsiy, karta, hisob yoki tranzaksiya ma’lumoti yuborilmaydi.
 - Render `main` branchida endpoint mavjud bo‘lmasligi mumkin: u backend PR branchida ishlab chiqilmoqda. Shu sabab endpoint ulanmagani ilovaning buzilganini anglatmaydi.
+
+
+## Bank kartalari va operatsiyalar — sintetik prototip
+
+- Ilovadagi **Kartalar** bo‘limi FINZANJIR backendidagi `GET /api/v1/demo-bank/overview` endpointini o‘qiydi.
+- Endpoint mavjud bo‘lmasa, ilova lokal sintetik kartalar va operatsiyalarni ko‘rsatadi.
+- Namoyish uchun ikkita maskalangan karta va uchta sintetik operatsiya mavjud.
+- Ekranda `DEMO_CONNECTED` yoki `LOCAL_DEMO` holati aniq ko‘rsatiladi; bu haqiqiy bank ulanishi emas.
+- PAN, CVV, OTP, haqiqiy balans yoki haqiqiy mijoz ma’lumoti yo‘q.
+- Hech qanday pul o‘tkazish, bloklash, muzlatish yoki qaytarish amali bajarilmaydi.
+- Tashqi bank yoki “Qut Fuxoro” deb atalgan servis bilan haqiqiy integratsiya uchun uning aniq rasmiy nomi, API/sandbox hujjati, bank/servis ruxsati va ma’lumot almashish shartnomasi talab qilinadi.
