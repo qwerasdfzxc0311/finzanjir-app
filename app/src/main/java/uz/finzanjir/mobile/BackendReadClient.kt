@@ -15,6 +15,22 @@ data class BackendHealth(
     val storageDurability: String
 )
 
+data class BackendBootstrap(
+    val apiVersion: String,
+    val stage: String,
+    val sourceApproval: String,
+    val productionCertified: Boolean,
+    val layerCount: Int,
+    val citizenPortal: Boolean,
+    val citizenAuthentication: Boolean,
+    val bankIntegration: Boolean,
+    val productionWrites: Boolean,
+    val transactionBlocking: Boolean,
+    val transactionFreezing: Boolean,
+    val transactionReversal: Boolean,
+    val automatedRecovery: Boolean
+)
+
 data class BackendLayer(
     val id: String,
     val name: String,
@@ -94,6 +110,28 @@ object BackendReadClient {
                 authMode = json.optString("auth_mode", "unknown"),
                 storageBackend = json.optString("storage_backend", "unknown"),
                 storageDurability = json.optString("storage_durability", "unknown")
+            )
+        }
+
+    suspend fun bootstrap(baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL): BackendBootstrap =
+        withContext(Dispatchers.IO) {
+            val json = getJson(baseUrl, "/api/v1/mobile/bootstrap")
+            val architecture = json.optJSONObject("architecture") ?: JSONObject()
+            val capabilities = json.optJSONObject("capabilities") ?: JSONObject()
+            BackendBootstrap(
+                apiVersion = json.optString("api_version", "unknown"),
+                stage = architecture.optString("stage", "unknown"),
+                sourceApproval = architecture.optString("source_approval", "unknown"),
+                productionCertified = architecture.optBoolean("production_certified", false),
+                layerCount = architecture.optInt("layer_count", 0),
+                citizenPortal = capabilities.optBoolean("citizen_portal", false),
+                citizenAuthentication = capabilities.optBoolean("citizen_authentication", false),
+                bankIntegration = capabilities.optBoolean("bank_integration", false),
+                productionWrites = capabilities.optBoolean("production_writes", false),
+                transactionBlocking = capabilities.optBoolean("transaction_blocking", false),
+                transactionFreezing = capabilities.optBoolean("transaction_freezing", false),
+                transactionReversal = capabilities.optBoolean("transaction_reversal", false),
+                automatedRecovery = capabilities.optBoolean("automated_recovery", false)
             )
         }
 
