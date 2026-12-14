@@ -47,3 +47,21 @@ Mahalliy backend manzilini berish:
 ```bash
 gradle --no-daemon assembleDebug -PFINZANJIR_API_BASE_URL=https://your-approved-backend.example
 ```
+
+
+## Backend kataloglari — ikkinchi read-only bosqich
+
+- 16 qatlam ekrani GET /api/layers orqali backenddagi status, izoh va keyingi gate ma’lumotlarini o‘qiydi.
+- Signallar ekrani GET /api/signals/registry orqali 15 ta asosiy signal reyestrini va kichik/ilg‘or misollar sonini o‘qiydi.
+- Reyestr signallar faollashtirilmaganini va vaznlar kalibrlanmaganini ko‘rsatadi; Android o‘zi risk hisoblamaydi.
+- Serverga ulanilmasa lokal statik katalog ko‘rsatiladi.
+- Barcha so‘rovlar HTTPS GET; foydalanuvchi, karta, hisob yoki tranzaksiya ma’lumoti yuborilmaydi.
+
+
+### Versiyalangan mobile API bootstrap
+
+- Bosh sahifa qo‘shimcha ravishda faqat `GET /api/v1/mobile/bootstrap` so‘rovini bajaradi.
+- Javobdan API versiyasi, 16 qatlam soni, prototip bosqichi va bank/fuqaro/transaction action capability flaglari ko‘rsatiladi.
+- Endpoint mavjud bo‘lmasa yoki server xato qaytarsa, ilova ishlashda davom etadi; lokal katalog va health holati saqlanadi.
+- Bu so‘rov ham faqat HTTPS GET; hech qanday shaxsiy, karta, hisob yoki tranzaksiya ma’lumoti yuborilmaydi.
+- Render `main` branchida endpoint mavjud bo‘lmasligi mumkin: u backend PR branchida ishlab chiqilmoqda. Shu sabab endpoint ulanmagani ilovaning buzilganini anglatmaydi.
