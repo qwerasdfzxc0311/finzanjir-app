@@ -88,6 +88,7 @@ data class DemoBankOverview(
     val totalDemoBalance: Long
 )
 
+// All bank-preview calls are read-only and target the explicitly synthetic sandbox endpoint.
 object BackendReadClient {
     /**
      * Read-only HTTPS GET. No identity, card, transaction or customer data is sent.
