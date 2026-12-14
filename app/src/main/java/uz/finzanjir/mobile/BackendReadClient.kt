@@ -12,7 +12,7 @@ data class BackendHealth(
     val dataMode: String,
     val authMode: String,
     val storageBackend: String,
-    val durability: String
+    val storageDurability: String
 )
 
 object BackendReadClient {
@@ -46,7 +46,7 @@ object BackendReadClient {
                     dataMode = json.optString("data_mode", "unknown"),
                     authMode = json.optString("auth_mode", "unknown"),
                     storageBackend = json.optString("storage_backend", "unknown"),
-                    durability = json.optString("durability", "unknown")
+                    storageDurability = json.optString("storage_durability", "unknown")
                 )
             } finally {
                 connection.disconnect()
