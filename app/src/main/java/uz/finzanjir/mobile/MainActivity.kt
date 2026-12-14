@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -181,7 +183,7 @@ private fun Home(open: () -> Unit) {
         backendStatus = runCatching { BackendReadClient.health() }.getOrNull()
         checkingBackend = false
     }
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
             Column(Modifier.padding(22.dp)) {
                 Text("DALIL. KONTEKST. INSON NAZORATI.", color = Color(0xFF8FC7F4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -225,7 +227,7 @@ private fun Home(open: () -> Unit) {
                     color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)
                 )
                 Text(
-                    backendStatus?.durability?.let { "Saqlash barqarorligi: $it" } ?: "Bank ma’lumoti yoki shaxsiy ma’lumot yuborilmaydi.",
+                    backendStatus?.storageDurability?.let { "Saqlash barqarorligi: $it" } ?: "Bank ma’lumoti yoki shaxsiy ma’lumot yuborilmaydi.",
                     color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp)
                 )
                 TextButton(
