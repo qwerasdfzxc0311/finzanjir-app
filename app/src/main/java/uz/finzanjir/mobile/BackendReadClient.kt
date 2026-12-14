@@ -71,6 +71,34 @@ data class BackendSignalCatalog(
     val baseSignals: List<BackendSignal>
 )
 
+
+data class DemoBankCard(
+    val cardRef: String, val bankName: String, val productName: String,
+    val network: String, val maskedPan: String, val last4: String,
+    val currency: String, val status: String, val availableBalance: Long
+)
+data class DemoBankTransaction(
+    val transactionRef: String, val cardRef: String, val occurredAt: String,
+    val merchant: String, val direction: String, val amount: Long,
+    val currency: String, val status: String
+)
+data class DemoBankOverview(
+    val providerName: String, val connectionStatus: String, val isLiveConnection: Boolean,
+    val cards: List<DemoBankCard>, val transactions: List<DemoBankTransaction>,
+    val totalDemoBalance: Long
+)
+
+data class DemoBankAssessmentResult(
+    val transactionRef: String,
+    val score: Int,
+    val band: String,
+    val caseId: String?,
+    val caseStatus: String?,
+    val caseRecommended: Boolean,
+    val authorityBoundary: String
+)
+
+// All bank-preview calls are read-only and target the explicitly synthetic sandbox endpoint.
 object BackendReadClient {
     /**
      * Read-only HTTPS GET. No identity, card, transaction or customer data is sent.
@@ -101,6 +129,110 @@ object BackendReadClient {
             connection.disconnect()
         }
     }
+
+
+
+    suspend fun assessDemoTransaction(
+        transactionRef: String,
+        baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL
+    ): DemoBankAssessmentResult = withContext(Dispatchers.IO) {
+        require(transactionRef.matches(Regex("^SYN-TXN-[A-Za-z0-9-]+$"))) {
+            "Only known synthetic demo transaction references are accepted."
+        }
+        require(baseUrl.startsWith("https://")) {
+            "FINZANJIR backend URL must use HTTPS."
+        }
+        val endpoint = URL(baseUrl.trimEnd('/') +
+            "/api/v1/demo-bank/transactions/$transactionRef/assess")
+        val connection = endpoint.openConnection() as? HttpsURLConnection
+            ?: throw IllegalStateException("FINZANJIR backend must use HTTPS.")
+        connection.instanceFollowRedirects = false
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 5_000
+        connection.readTimeout = 7_000
+        connection.doOutput = true
+        connection.useCaches = false
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Cache-Control", "no-store")
+        val payload = JSONObject()
+            .put("synthetic", true)
+            .put("threshold", 61)
+            .put("features", JSONObject()
+                .put("amount_deviation", true)
+                .put("new_device", true)
+                .put("new_recipient", true)
+                .put("rapid_outflow", true))
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException("Backend HTTP $code")
+            }
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val risk = json.optJSONObject("risk") ?: JSONObject()
+            val caseObject = json.optJSONObject("case")
+            DemoBankAssessmentResult(
+                transactionRef = json.optString("transaction_ref", transactionRef),
+                score = risk.optInt("score", 0),
+                band = risk.optString("band", "UNKNOWN"),
+                caseId = caseObject?.optString("case_id")?.takeIf { it.isNotBlank() },
+                caseStatus = caseObject?.optString("status")?.takeIf { it.isNotBlank() },
+                caseRecommended = risk.optBoolean("case_recommended", false),
+                authorityBoundary = json.optString("authority_boundary",
+                    "Synthetic assessment only; no bank-side action.")
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+
+    suspend fun demoBankOverview(baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL): DemoBankOverview =
+        withContext(Dispatchers.IO) {
+            val json = getJson(baseUrl, "/api/v1/demo-bank/overview")
+            val provider = json.optJSONObject("provider") ?: JSONObject()
+            val summary = json.optJSONObject("summary") ?: JSONObject()
+            val cardArray = json.optJSONArray("cards")
+            val cards = (0 until (cardArray?.length() ?: 0)).mapNotNull { index ->
+                val item = cardArray?.optJSONObject(index) ?: return@mapNotNull null
+                DemoBankCard(
+                    cardRef = item.optString("card_ref", ""),
+                    bankName = item.optString("bank_name", "Demo Bank"),
+                    productName = item.optString("product_name", "Demo"),
+                    network = item.optString("network", "UNKNOWN"),
+                    maskedPan = item.optString("masked_pan", "**** **** **** ${item.optString("last4", "----")}"),
+                    last4 = item.optString("last4", "----"),
+                    currency = item.optString("currency", "UZS"),
+                    status = item.optString("status", "UNKNOWN"),
+                    availableBalance = item.optLong("available_balance", 0L)
+                )
+            }
+            val txnArray = json.optJSONArray("transactions")
+            val transactions = (0 until (txnArray?.length() ?: 0)).mapNotNull { index ->
+                val item = txnArray?.optJSONObject(index) ?: return@mapNotNull null
+                DemoBankTransaction(
+                    transactionRef = item.optString("transaction_ref", ""),
+                    cardRef = item.optString("card_ref", ""),
+                    occurredAt = item.optString("occurred_at", ""),
+                    merchant = item.optString("merchant", "Noma'lum"),
+                    direction = item.optString("direction", "unknown"),
+                    amount = item.optLong("amount", 0L),
+                    currency = item.optString("currency", "UZS"),
+                    status = item.optString("status", "UNKNOWN")
+                )
+            }
+            DemoBankOverview(
+                providerName = provider.optString("display_name", "FINZANJIR Demo Bank"),
+                connectionStatus = provider.optString("connection_status", "DEMO_ONLY"),
+                isLiveConnection = provider.optBoolean("is_live_connection", false),
+                cards = cards,
+                transactions = transactions,
+                totalDemoBalance = summary.optLong("total_demo_balance", 0L)
+            )
+        }
+
 
     suspend fun health(baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL): BackendHealth =
         withContext(Dispatchers.IO) {
