@@ -51,7 +51,7 @@ private fun FinzanjirApp() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(page: String, select: (String) -> Unit) {
-    val nav = listOf("Bosh sahifa", "Jarayon", "Signallar", "16 qatlam", "Case", "Human Review", "AI yordamchi", "Cheklovlar")
+    val nav = listOf("Bosh sahifa", "Kartalar", "Jarayon", "Signallar", "16 qatlam", "Case", "Human Review", "AI yordamchi", "Cheklovlar")
     Scaffold(
         topBar = {
             TopAppBar(title = { Column {
@@ -76,6 +76,7 @@ private fun MainScreen(page: String, select: (String) -> Unit) {
             }
             when (page) {
                 "Bosh sahifa" -> Home { select("Jarayon") }
+                "Kartalar" -> DemoBankScreen()
                 "Jarayon" -> InfoList("Yagona ish jarayoni", "Hodisadan inson ko‘rigigacha", listOf(
                     "1. Hodisa va manba — hozircha namoyish ma’lumotlari sintetik",
                     "2. Ma’lumot sifati — yetishmayotgan, eskirgan yoki zid ma’lumotlarni belgilash",
@@ -182,7 +183,7 @@ private fun Home(open: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text("Prototip holati", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Metric("16", "qatlam", Modifier.weight(1f)); Metric("0", "bank API", Modifier.weight(1f)); Metric("DEMO", "ma’lumot", Modifier.weight(1f))
+            Metric("16", "qatlam", Modifier.weight(1f)); Metric("DEMO", "bank adapter", Modifier.weight(1f)); Metric("DEMO", "ma’lumot", Modifier.weight(1f))
         }
         Card(
             Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -403,6 +404,121 @@ private fun BackendSignalsScreen() {
                 Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Text(row, color = Ink, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.fillMaxWidth().padding(13.dp))
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun DemoBankScreen() {
+    var overview by remember { mutableStateOf<DemoBankOverview?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        overview = runCatching { BackendReadClient.demoBankOverview() }.getOrNull()
+        loading = false
+    }
+    val cards = overview?.cards ?: listOf(
+        DemoBankCard("SYN-CARD-001", "FINZANJIR Demo Bank", "Uzcard Demo", "UZCARD",
+            "8600 **** **** 1122", "1122", "UZS", "ACTIVE_DEMO", 1_250_000),
+        DemoBankCard("SYN-CARD-002", "FINZANJIR Demo Bank", "Humo Demo", "HUMO",
+            "9860 **** **** 3344", "3344", "UZS", "ACTIVE_DEMO", 485_000)
+    )
+    val transactions = overview?.transactions ?: listOf(
+        DemoBankTransaction("SYN-TXN-0003", "SYN-CARD-001", "2026-12-14 09:15",
+            "Nukus Market Demo", "debit", 125_000, "UZS", "COMPLETED_DEMO"),
+        DemoBankTransaction("SYN-TXN-0002", "SYN-CARD-002", "2026-12-13 18:42",
+            "Taxi Demo", "debit", 32_000, "UZS", "COMPLETED_DEMO"),
+        DemoBankTransaction("SYN-TXN-0001", "SYN-CARD-001", "2026-12-13 12:05",
+            "Demo incoming transfer", "credit", 500_000, "UZS", "COMPLETED_DEMO")
+    )
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Text("Kartalar va bank servisi", color = Navy, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Yagona FINZANJIR prototipidagi sinov bank adapteri.", color = Muted, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.AccountBalance, contentDescription = null, tint = Teal)
+                        Text("  ${overview?.providerName ?: "FINZANJIR Demo Bank"}",
+                            color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    Text(
+                        when {
+                            overview?.isLiveConnection == true -> "Haqiqiy bank ulanishi"
+                            loading -> "Sinov adapteri tekshirilmoqda"
+                            overview != null -> "DEMO_CONNECTED · backend sandbox"
+                            else -> "LOCAL_DEMO · lokal sinov ma’lumotlari"
+                        },
+                        color = Teal, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 7.dp)
+                    )
+                    Text("Haqiqiy bankka ulanmagan. Karta va operatsiyalar to‘liq sintetik.",
+                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        item {
+            Text("Mening kartalarim · ${cards.size}", color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        items(cards) { card ->
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(card.bankName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                            modifier = Modifier.weight(1f))
+                        Text("DEMO", color = Color(0xFF9BD7D2), fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                    }
+                    Text(card.productName + " · " + card.network, color = Color(0xFFD7E4F2),
+                        fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                    Text(card.maskedPan, color = Color.White, fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp, modifier = Modifier.padding(top = 9.dp))
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Mavjud demo balans", color = Color(0xFFB8C9D9), fontSize = 9.sp)
+                            Text("${card.availableBalance} ${card.currency}",
+                                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        }
+                        Text("•••• ${card.last4}", color = Color(0xFFB8C9D9), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        item {
+            Text("Oxirgi operatsiyalar · ${transactions.size}", color = Navy, fontWeight = FontWeight.Bold,
+                fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        items(transactions) { txn ->
+            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (txn.direction == "credit") Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                        contentDescription = null,
+                        tint = if (txn.direction == "credit") Teal else Blue
+                    )
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(txn.merchant, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("${txn.occurredAt} · ${txn.status}", color = Muted, fontSize = 9.sp)
+                    }
+                    Text(
+                        (if (txn.direction == "credit") "+" else "−") + txn.amount.toString() + " ${txn.currency}",
+                        color = if (txn.direction == "credit") Teal else Ink,
+                        fontWeight = FontWeight.Bold, fontSize = 11.sp
+                    )
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE7EEF6))) {
+                Text(
+                    "Xavfsizlik: to‘liq karta raqami, CVV va OTP ko‘rsatilmaydi yoki saqlanmaydi. Haqiqiy bank bilan ulanish uchun bankning rasmiy sandbox/API hujjati va yozma ruxsati kerak.",
+                    color = Ink, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(13.dp)
+                )
             }
         }
     }
