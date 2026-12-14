@@ -174,6 +174,13 @@ private fun KnowledgeAssistant() {
 
 @Composable
 private fun Home(open: () -> Unit) {
+    var backendStatus by remember { mutableStateOf<BackendHealth?>(null) }
+    var checkingBackend by remember { mutableStateOf(true) }
+    val backendScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        backendStatus = runCatching { BackendReadClient.health() }.getOrNull()
+        checkingBackend = false
+    }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
             Column(Modifier.padding(22.dp)) {
@@ -190,6 +197,49 @@ private fun Home(open: () -> Unit) {
         Text("Prototip holati", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Metric("16", "qatlam", Modifier.weight(1f)); Metric("0", "bank API", Modifier.weight(1f)); Metric("DEMO", "ma’lumot", Modifier.weight(1f))
+        }
+        Card(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Backend holati", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        when {
+                            checkingBackend -> "Tekshirilmoqda"
+                            backendStatus?.status == "ok" -> "Ulangan"
+                            else -> "Hozircha ulanmagan"
+                        },
+                        color = if (backendStatus?.status == "ok") Teal else Muted,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
+                    )
+                }
+                Text(
+                    backendStatus?.let {
+                        "Rejim: ${it.dataMode} · Auth: ${it.authMode} · Saqlash: ${it.storageBackend}"
+                    } ?: if (checkingBackend) "Serverdan faqat holat tekshiruvi olinmoqda."
+                    else "Server javob bermadi. Ilova lokal bilimlar bilan ishlashda davom etadi.",
+                    color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp)
+                )
+                Text(
+                    backendStatus?.durability?.let { "Saqlash barqarorligi: $it" } ?: "Bank ma’lumoti yoki shaxsiy ma’lumot yuborilmaydi.",
+                    color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp)
+                )
+                TextButton(
+                    onClick = {
+                        backendScope.launch {
+                            checkingBackend = true
+                            backendStatus = runCatching { BackendReadClient.health() }.getOrNull()
+                            checkingBackend = false
+                        }
+                    },
+                    enabled = !checkingBackend,
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
+                ) { Text("Qayta tekshirish", fontSize = 11.sp) }
+            }
         }
         Text("Asosiy ketma-ketlik", color = Navy, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
         listOf("Hodisa va manba","Ma’lumot sifati","Signal va dalillar","Case mezonlari","Human Review","Audit izi").forEachIndexed { i, s ->
