@@ -155,11 +155,17 @@ private fun KnowledgeAssistant() {
 @Composable
 private fun Home(open: () -> Unit) {
     var backendStatus by remember { mutableStateOf<BackendHealth?>(null) }
+    var backendBootstrap by remember { mutableStateOf<BackendBootstrap?>(null) }
     var checkingBackend by remember { mutableStateOf(true) }
     val backendScope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    suspend fun refreshBackendStatus() {
+        checkingBackend = true
         backendStatus = runCatching { BackendReadClient.health() }.getOrNull()
+        backendBootstrap = runCatching { BackendReadClient.bootstrap() }.getOrNull()
         checkingBackend = false
+    }
+    LaunchedEffect(Unit) {
+        refreshBackendStatus()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
@@ -208,12 +214,27 @@ private fun Home(open: () -> Unit) {
                     backendStatus?.storageDurability?.let { "Saqlash barqarorligi: $it" } ?: "Bank ma’lumoti yoki shaxsiy ma’lumot yuborilmaydi.",
                     color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp)
                 )
+                Text(
+                    backendBootstrap?.let {
+                        "Mobile API: ${it.apiVersion} · ${it.layerCount} qatlam · ${it.stage}"
+                    } ?: "Mobile API bootstrap hozircha olinmadi; lokal katalog va health holati saqlanadi.",
+                    color = if (backendBootstrap != null) Teal else Muted,
+                    fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp)
+                )
+                backendBootstrap?.let {
+                    Text(
+                        "Fuqaro portali: ${it.citizenPortal} · Bank integratsiyasi: ${it.bankIntegration} · Production yozuvlari: ${it.productionWrites}",
+                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp)
+                    )
+                    Text(
+                        "Bloklash/muzlatish/qaytarish/avtomatik tiklash: ${it.transactionBlocking}/${it.transactionFreezing}/${it.transactionReversal}/${it.automatedRecovery}",
+                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp)
+                    )
+                }
                 TextButton(
                     onClick = {
                         backendScope.launch {
-                            checkingBackend = true
-                            backendStatus = runCatching { BackendReadClient.health() }.getOrNull()
-                            checkingBackend = false
+                            refreshBackendStatus()
                         }
                     },
                     enabled = !checkingBackend,
