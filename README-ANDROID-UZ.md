@@ -47,3 +47,12 @@ Mahalliy backend manzilini berish:
 ```bash
 gradle --no-daemon assembleDebug -PFINZANJIR_API_BASE_URL=https://your-approved-backend.example
 ```
+
+
+## Backend kataloglari — ikkinchi read-only bosqich
+
+- 16 qatlam ekrani GET /api/layers orqali backenddagi status, izoh va keyingi gate ma’lumotlarini o‘qiydi.
+- Signallar ekrani GET /api/signals/registry orqali 15 ta asosiy signal reyestrini va kichik/ilg‘or misollar sonini o‘qiydi.
+- Reyestr signallar faollashtirilmaganini va vaznlar kalibrlanmaganini ko‘rsatadi; Android o‘zi risk hisoblamaydi.
+- Serverga ulanilmasa lokal statik katalog ko‘rsatiladi.
+- Barcha so‘rovlar HTTPS GET; foydalanuvchi, karta, hisob yoki tranzaksiya ma’lumoti yuborilmaydi.
