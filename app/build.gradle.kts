@@ -7,6 +7,12 @@ android {
     namespace = "uz.finzanjir.mobile"
     compileSdk = 35
     defaultConfig {
+        val backendUrl = providers.gradleProperty("FINZANJIR_API_BASE_URL")
+            .orElse("https://finzanjir-bank-platform.onrender.com")
+            .get()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "FINZANJIR_API_BASE_URL", "\"$backendUrl\"")
         applicationId = "uz.finzanjir.mobile"
         minSdk = 26
         targetSdk = 35
@@ -17,7 +23,7 @@ android {
     buildTypes {
         release { isMinifyEnabled = false }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

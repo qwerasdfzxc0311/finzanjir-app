@@ -26,3 +26,24 @@ Ishchi branch: `finzanjir-android-v1`. Asosiy FINZANJIR V3/V4 branchlari o‘zga
 
 ## Build maqomi
 GitHub Actions build muvaffaqiyati faqat shu commitning APK kompilyatsiyasi va artifact chiqarilishini tasdiqlaydi. U real qurilmada o‘rnatish, barcha ekranlarning UX sinovi, bank integratsiyasi yoki production tayyorligini isbotlamaydi.
+
+
+## Backend ulanishining birinchi bosqichi
+
+- `BackendReadClient` faqat HTTPS orqali `GET /api/health` chaqiradi.
+- Bosh sahifadagi Backend holati kartasi server holati, synthetic/demo rejimi va storage durability qiymatini ko‘rsatadi.
+- Health so‘rovida fuqaro, karta, hisob, tranzaksiya yoki maxfiy ma’lumot yuborilmaydi.
+- Backend manzili Gradle property `FINZANJIR_API_BASE_URL` orqali o‘zgartiriladi; standart qiymat mavjud Render demo xizmatidir.
+- Server ishlamasa ilova yiqilmaydi; lokal bilimlar bazasi bilan offline rejimda qoladi.
+- Bu faqat read-only connectivity probe. U autentifikatsiya, Case/signal sinxronizatsiyasi yoki bank integratsiyasi emas.
+- API mijozida 5 soniya connect timeout va 7 soniya read timeout bor; cleartext HTTP taqiqlangan.
+
+Build:
+```bash
+gradle --no-daemon assembleDebug
+```
+
+Mahalliy backend manzilini berish:
+```bash
+gradle --no-daemon assembleDebug -PFINZANJIR_API_BASE_URL=https://your-approved-backend.example
+```
