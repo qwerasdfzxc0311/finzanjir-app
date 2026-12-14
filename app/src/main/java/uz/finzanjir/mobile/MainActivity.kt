@@ -87,31 +87,8 @@ private fun MainScreen(page: String, select: (String) -> Unit) {
                     "8. Human Review — vakolatli inson tekshiradi va natijani qayd etadi",
                     "9. Audit izi — kim, qachon, qaysi manbaga tayanganini saqlash"
                 ))
-                "Signallar" -> InfoList("Signal reyestri", "Signal — tekshirish indikatori, yakuniy xulosa emas", listOf(
-                    "SIG-DEMO-001 · Qurilma atributi mosligi · kontekst talab qiladi",
-                    "SIG-DEMO-002 · Vaqt ketma-ketligi noodatiy · qayta tekshiruv",
-                    "SIG-DEMO-003 · Rozilik doirasi noaniq · UNKNOWN",
-                    "SIG-DEMO-004 · Manba ma’lumoti to‘liq emas · DATA_REVIEW",
-                    "Har bir signal uchun manba, vaqt, ishonchlilik, tasdiqlash/rad etish munosabati va noma’lumlar talab qilinadi"
-                ))
-                "16 qatlam" -> InfoList("16 qatlam katalogi", "Katalog ko‘rsatilishi to‘liq implementatsiya degani emas", listOf(
-                    "L01 Evidence & Data Provenance — dalil kelib chiqishi va manba izi",
-                    "L02 Data Quality & Reliability — ma’lumot sifati va ishonchliligi",
-                    "L03 Risk & Uncertainty — xavf va noaniqlikni baholash",
-                    "L04 Human Oversight & Correction — inson nazorati va tuzatish",
-                    "L05 Rule & Model Governance — qoida va model boshqaruvi",
-                    "L06 Data Disclosure & Sharing Control — ma’lumotni oshkor qilish/almashish nazorati",
-                    "L07 Automation Safety & Control — avtomatlashtirish xavfsizligi",
-                    "L08 Transaction Chain & Case Correlation — tranzaksiya zanjiri va Case bog‘lanishi",
-                    "L09 Citizen Transparency & Appeal — fuqaro shaffofligi va e’tiroz",
-                    "L10 Privacy & Data Lifecycle — maxfiylik va ma’lumot hayot sikli",
-                    "L11 Security Incident Response — xavfsizlik hodisasiga javob",
-                    "L12 Knowledge Governance & AI Reliability — bilim boshqaruvi va AI ishonchliligi",
-                    "L13 Testing & Independent Evaluation — sinov va mustaqil baholash",
-                    "L14 Bank Integration Readiness — bank integratsiyasiga tayyorlik",
-                    "L15 Performance & Capacity Management — samaradorlik va quvvatni boshqarish",
-                    "L16 Impact & Harm Reduction — ta’sir va zarar kamayishini o‘lchash"
-                ))
+                "Signallar" -> BackendSignalsScreen()
+                "16 qatlam" -> BackendLayersScreen()
                 "Case" -> InfoList("Case markazi", "Sintetik namuna; real bank Case emas", listOf(
                     "CASE-DEMO-001 · CASE_CANDIDATE",
                     "Tasdiqlovchi dalillar: hali namoyish uchun to‘liq manbali dalil ulanmagan",
@@ -253,6 +230,160 @@ private fun Home(open: () -> Unit) {
         }
         Button(open, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Ish jarayonini ko‘rish") }
         Text("Barcha ekranlar mutaxassislar ko‘rishi uchun ochiq. Namoyish prototipi; real bank aniqligini isbotlamaydi.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+@Composable
+private fun BackendLayersScreen() {
+    var catalog by remember { mutableStateOf<BackendLayerCatalog?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        catalog = runCatching { BackendReadClient.layers() }.getOrNull()
+        loading = false
+    }
+    val localLayers = listOf(
+        "L01 Evidence & Data Provenance — dalil kelib chiqishi va manba izi",
+        "L02 Data Quality & Reliability — ma’lumot sifati va ishonchliligi",
+        "L03 Risk & Uncertainty — xavf va noaniqlikni baholash",
+        "L04 Human Oversight & Correction — inson nazorati va tuzatish",
+        "L05 Rule & Model Governance — qoida va model boshqaruvi",
+        "L06 Data Disclosure & Sharing Control — ma’lumotni oshkor qilish/almashish nazorati",
+        "L07 Automation Safety & Control — avtomatlashtirish xavfsizligi",
+        "L08 Transaction Chain & Case Correlation — tranzaksiya zanjiri va Case bog‘lanishi",
+        "L09 Citizen Transparency & Appeal — fuqaro shaffofligi va e’tiroz",
+        "L10 Privacy & Data Lifecycle — maxfiylik va ma’lumot hayot sikli",
+        "L11 Security Incident Response — xavfsizlik hodisasiga javob",
+        "L12 Knowledge Governance & AI Reliability — bilim boshqaruvi va AI ishonchliligi",
+        "L13 Testing & Independent Evaluation — sinov va mustaqil baholash",
+        "L14 Bank Integration Readiness — bank integratsiyasiga tayyorlik",
+        "L15 Performance & Capacity Management — samaradorlik va quvvatni boshqarish",
+        "L16 Impact & Harm Reduction — ta’sir va zarar kamayishini o‘lchash"
+    )
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(15.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text("16 qatlam katalogi", color = Navy, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                "Backenddan o‘qiladigan arxitektura holati. Katalog yoki status sertifikat emas.",
+                color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            )
+            if (catalog != null) {
+                Text(
+                    "Manba: backend · ${catalog!!.stage} · ${catalog!!.layerCount} qatlam",
+                    color = Teal, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Tasdiq: ${catalog!!.sourceApproval} · Production sertifikati: ${catalog!!.productionCertified}",
+                    color = Muted, fontSize = 10.sp
+                )
+                Text(
+                    "Bank integratsiyasi: ${catalog!!.bankIntegration} · Bank amallari: ${catalog!!.transactionActions}",
+                    color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp)
+                )
+            } else {
+                Text(
+                    if (loading) "Backend katalogi yuklanmoqda; lokal ro‘yxat saqlanadi."
+                    else "Backendga ulanilmadi. Quyida ilovadagi lokal katalog ko‘rsatilgan.",
+                    color = Muted, fontSize = 10.sp
+                )
+            }
+        }
+        if (catalog != null) {
+            items(catalog!!.layers) { layer ->
+                val statusLabel = when (layer.status) {
+                    "partial" -> "Qisman"
+                    "boundary_enforced" -> "Chegara nazorati"
+                    "blocked" -> "Tashqi tasdiq kerak"
+                    else -> layer.status
+                }
+                Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(layer.id, color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(statusLabel, color = Teal, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        }
+                        Text(layer.name, color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text(layer.statusDetail, color = Ink, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text("Keyingi bosqich: ${layer.nextGate}", color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 5.dp))
+                    }
+                }
+            }
+        } else {
+            items(localLayers) { row ->
+                Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Text(row, color = Ink, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.fillMaxWidth().padding(13.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackendSignalsScreen() {
+    var catalog by remember { mutableStateOf<BackendSignalCatalog?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        catalog = runCatching { BackendReadClient.signals() }.getOrNull()
+        loading = false
+    }
+    val localSignals = listOf(
+        "SIG-DEMO-001 · Qurilma atributi mosligi · kontekst talab qiladi",
+        "SIG-DEMO-002 · Vaqt ketma-ketligi noodatiy · qayta tekshiruv",
+        "SIG-DEMO-003 · Rozilik doirasi noaniq · UNKNOWN",
+        "SIG-DEMO-004 · Manba ma’lumoti to‘liq emas · DATA_REVIEW"
+    )
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(15.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Text("Signal reyestri", color = Navy, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Signal — tekshirish indikatori, ayblov yoki yakuniy xulosa emas.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            if (catalog != null) {
+                Text(
+                    "Backend reyestri: ${catalog!!.registryVersion} · asosiy: ${catalog!!.baseSignalCount} · kichik: ${catalog!!.smallSignalExampleCount} · ilg‘or: ${catalog!!.advancedSignalCount}",
+                    color = Teal, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Faollashtirilgan: ${catalog!!.formalSignalsActive} · vaznlar kalibrlangan: ${catalog!!.weightsCalibrated} · mutaxassis tasdig‘i kerak: ${catalog!!.approvalRequired}",
+                    color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
+                )
+                Text(catalog!!.note, color = Muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+            } else {
+                Text(
+                    if (loading) "Backend reyestri yuklanmoqda; lokal demo ro‘yxati saqlanadi."
+                    else "Backendga ulanilmadi. Quyida lokal demo signallari ko‘rsatilgan.",
+                    color = Muted, fontSize = 10.sp
+                )
+            }
+        }
+        if (catalog != null) {
+            items(catalog!!.baseSignals) { signal ->
+                Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(signal.id, color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Faollashtirilmagan", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(signal.name, color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text(signal.logic, color = Ink, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text("Manba darajasi: ${signal.sourceTier}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+        } else {
+            items(localSignals) { row ->
+                Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Text(row, color = Ink, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.fillMaxWidth().padding(13.dp))
+                }
+            }
+        }
     }
 }
 
