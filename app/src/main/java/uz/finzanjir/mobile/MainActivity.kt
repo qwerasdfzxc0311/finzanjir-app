@@ -414,6 +414,10 @@ private fun BackendSignalsScreen() {
 private fun DemoBankScreen() {
     var overview by remember { mutableStateOf<DemoBankOverview?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var assessment by remember { mutableStateOf<DemoBankAssessmentResult?>(null) }
+    var assessmentError by remember { mutableStateOf<String?>(null) }
+    var assessing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         overview = runCatching { BackendReadClient.demoBankOverview() }.getOrNull()
         loading = false
@@ -495,21 +499,47 @@ private fun DemoBankScreen() {
         }
         items(transactions) { txn ->
             Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (txn.direction == "credit") Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                        contentDescription = null,
-                        tint = if (txn.direction == "credit") Teal else Blue
-                    )
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text(txn.merchant, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("${txn.occurredAt} · ${txn.status}", color = Muted, fontSize = 9.sp)
+                Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (txn.direction == "credit") Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                            contentDescription = null,
+                            tint = if (txn.direction == "credit") Teal else Blue
+                        )
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(txn.merchant, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("${txn.occurredAt} · ${txn.status}", color = Muted, fontSize = 9.sp)
+                        }
+                        Text(
+                            (if (txn.direction == "credit") "+" else "−") + txn.amount.toString() + " ${txn.currency}",
+                            color = if (txn.direction == "credit") Teal else Ink,
+                            fontWeight = FontWeight.Bold, fontSize = 11.sp
+                        )
                     }
-                    Text(
-                        (if (txn.direction == "credit") "+" else "−") + txn.amount.toString() + " ${txn.currency}",
-                        color = if (txn.direction == "credit") Teal else Ink,
-                        fontWeight = FontWeight.Bold, fontSize = 11.sp
-                    )
+                    TextButton(
+                        enabled = !assessing && txn.transactionRef.startsWith("SYN-TXN-"),
+                        onClick = {
+                            scope.launch {
+                                assessing = true
+                                assessmentError = null
+                                assessment = null
+                                runCatching { BackendReadClient.assessDemoTransaction(txn.transactionRef) }
+                                    .onSuccess { assessment = it }
+                                    .onFailure { assessmentError = it.message ?: "Demo API hozircha mavjud emas." }
+                                assessing = false
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                    ) { Text(if (assessing) "Tahlil qilinmoqda..." else "Risk Engine bilan demo tahlil", fontSize = 10.sp) }
+                    if (assessment?.transactionRef == txn.transactionRef) {
+                        val result = assessment!!
+                        Text(
+                            "Natija: ${result.score}/100 · ${result.band} · Case: ${result.caseId ?: "tavsiya qilinmadi"}",
+                            color = Blue, fontWeight = FontWeight.Bold, fontSize = 10.sp
+                        )
+                        Text(result.authorityBoundary, color = Muted, fontSize = 9.sp)
+                    }
+                    assessmentError?.let { Text(it, color = Color(0xFFB3261E), fontSize = 9.sp) }
                 }
             }
         }
