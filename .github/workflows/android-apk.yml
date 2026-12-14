@@ -2,7 +2,7 @@ name: FINZANJIR Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [finzanjir-android-v1, implementation/backend-readonly-health-client-2026-12-14]
+    branches: [finzanjir-android-v1, implementation/backend-readonly-health-client-2026-12-14, implementation/backend-readonly-catalogues-2026-12-14]
     paths:
       - 'app/**'
       - '*.gradle.kts'
