@@ -136,7 +136,7 @@ object BackendReadClient {
         transactionRef: String,
         baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL
     ): DemoBankAssessmentResult = withContext(Dispatchers.IO) {
-        require(transactionRef.startsWith("SYN-TXN-")) {
+        require(transactionRef.matches(Regex("^SYN-TXN-[A-Za-z0-9-]+$"))) {
             "Only known synthetic demo transaction references are accepted."
         }
         require(baseUrl.startsWith("https://")) {
