@@ -3,8 +3,8 @@ package uz.finzanjir.mobile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 data class BackendHealth(
     val status: String,
@@ -81,13 +81,17 @@ object BackendReadClient {
             "FINZANJIR backend URL must use HTTPS."
         }
         val endpoint = URL(baseUrl.trimEnd('/') + path)
-        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 5_000
-            readTimeout = 7_000
-            useCaches = false
-            setRequestProperty("Accept", "application/json")
-        }
+        val connection = (endpoint.openConnection() as? HttpsURLConnection)
+            ?: throw IllegalStateException("FINZANJIR backend must use HTTPS.")
+        connection.instanceFollowRedirects = false
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 5_000
+        connection.readTimeout = 7_000
+        connection.useCaches = false
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Cache-Control", "no-store")
+        /*
+        */
         try {
             val code = connection.responseCode
             if (code !in 200..299) {
