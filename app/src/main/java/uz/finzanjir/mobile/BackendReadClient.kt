@@ -88,6 +88,16 @@ data class DemoBankOverview(
     val totalDemoBalance: Long
 )
 
+data class DemoBankAssessmentResult(
+    val transactionRef: String,
+    val score: Int,
+    val band: String,
+    val caseId: String?,
+    val caseStatus: String?,
+    val caseRecommended: Boolean,
+    val authorityBoundary: String
+)
+
 // All bank-preview calls are read-only and target the explicitly synthetic sandbox endpoint.
 object BackendReadClient {
     /**
@@ -115,6 +125,64 @@ object BackendReadClient {
             }
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             return JSONObject(body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+
+
+    suspend fun assessDemoTransaction(
+        transactionRef: String,
+        baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL
+    ): DemoBankAssessmentResult = withContext(Dispatchers.IO) {
+        require(transactionRef.startsWith("SYN-TXN-")) {
+            "Only known synthetic demo transaction references are accepted."
+        }
+        require(baseUrl.startsWith("https://")) {
+            "FINZANJIR backend URL must use HTTPS."
+        }
+        val endpoint = URL(baseUrl.trimEnd('/') +
+            "/api/v1/demo-bank/transactions/$transactionRef/assess")
+        val connection = endpoint.openConnection() as? HttpsURLConnection
+            ?: throw IllegalStateException("FINZANJIR backend must use HTTPS.")
+        connection.instanceFollowRedirects = false
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 5_000
+        connection.readTimeout = 7_000
+        connection.doOutput = true
+        connection.useCaches = false
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("Cache-Control", "no-store")
+        val payload = JSONObject()
+            .put("synthetic", true)
+            .put("threshold", 61)
+            .put("features", JSONObject()
+                .put("amount_deviation", true)
+                .put("new_device", true)
+                .put("new_recipient", true)
+                .put("rapid_outflow", true))
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw IllegalStateException("Backend HTTP $code")
+            }
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val risk = json.optJSONObject("risk") ?: JSONObject()
+            val caseObject = json.optJSONObject("case")
+            DemoBankAssessmentResult(
+                transactionRef = json.optString("transaction_ref", transactionRef),
+                score = risk.optInt("score", 0),
+                band = risk.optString("band", "UNKNOWN"),
+                caseId = caseObject?.optString("case_id")?.takeIf { it.isNotBlank() },
+                caseStatus = caseObject?.optString("status")?.takeIf { it.isNotBlank() },
+                caseRecommended = risk.optBoolean("case_recommended", false),
+                authorityBoundary = json.optString("authority_boundary",
+                    "Synthetic assessment only; no bank-side action.")
+            )
         } finally {
             connection.disconnect()
         }
