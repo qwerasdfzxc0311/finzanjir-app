@@ -71,6 +71,23 @@ data class BackendSignalCatalog(
     val baseSignals: List<BackendSignal>
 )
 
+
+data class DemoBankCard(
+    val cardRef: String, val bankName: String, val productName: String,
+    val network: String, val maskedPan: String, val last4: String,
+    val currency: String, val status: String, val availableBalance: Long
+)
+data class DemoBankTransaction(
+    val transactionRef: String, val cardRef: String, val occurredAt: String,
+    val merchant: String, val direction: String, val amount: Long,
+    val currency: String, val status: String
+)
+data class DemoBankOverview(
+    val providerName: String, val connectionStatus: String, val isLiveConnection: Boolean,
+    val cards: List<DemoBankCard>, val transactions: List<DemoBankTransaction>,
+    val totalDemoBalance: Long
+)
+
 object BackendReadClient {
     /**
      * Read-only HTTPS GET. No identity, card, transaction or customer data is sent.
@@ -101,6 +118,52 @@ object BackendReadClient {
             connection.disconnect()
         }
     }
+
+
+    suspend fun demoBankOverview(baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL): DemoBankOverview =
+        withContext(Dispatchers.IO) {
+            val json = getJson(baseUrl, "/api/v1/demo-bank/overview")
+            val provider = json.optJSONObject("provider") ?: JSONObject()
+            val summary = json.optJSONObject("summary") ?: JSONObject()
+            val cardArray = json.optJSONArray("cards")
+            val cards = (0 until (cardArray?.length() ?: 0)).mapNotNull { index ->
+                val item = cardArray?.optJSONObject(index) ?: return@mapNotNull null
+                DemoBankCard(
+                    cardRef = item.optString("card_ref", ""),
+                    bankName = item.optString("bank_name", "Demo Bank"),
+                    productName = item.optString("product_name", "Demo"),
+                    network = item.optString("network", "UNKNOWN"),
+                    maskedPan = item.optString("masked_pan", "**** **** **** ${item.optString("last4", "----")}"),
+                    last4 = item.optString("last4", "----"),
+                    currency = item.optString("currency", "UZS"),
+                    status = item.optString("status", "UNKNOWN"),
+                    availableBalance = item.optLong("available_balance", 0L)
+                )
+            }
+            val txnArray = json.optJSONArray("transactions")
+            val transactions = (0 until (txnArray?.length() ?: 0)).mapNotNull { index ->
+                val item = txnArray?.optJSONObject(index) ?: return@mapNotNull null
+                DemoBankTransaction(
+                    transactionRef = item.optString("transaction_ref", ""),
+                    cardRef = item.optString("card_ref", ""),
+                    occurredAt = item.optString("occurred_at", ""),
+                    merchant = item.optString("merchant", "Noma'lum"),
+                    direction = item.optString("direction", "unknown"),
+                    amount = item.optLong("amount", 0L),
+                    currency = item.optString("currency", "UZS"),
+                    status = item.optString("status", "UNKNOWN")
+                )
+            }
+            DemoBankOverview(
+                providerName = provider.optString("display_name", "FINZANJIR Demo Bank"),
+                connectionStatus = provider.optString("connection_status", "DEMO_ONLY"),
+                isLiveConnection = provider.optBoolean("is_live_connection", false),
+                cards = cards,
+                transactions = transactions,
+                totalDemoBalance = summary.optLong("total_demo_balance", 0L)
+            )
+        }
+
 
     suspend fun health(baseUrl: String = BuildConfig.FINZANJIR_API_BASE_URL): BackendHealth =
         withContext(Dispatchers.IO) {
